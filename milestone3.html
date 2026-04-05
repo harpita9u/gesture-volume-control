@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Milestone 3: Volume Mapping & Control | Clean Hand Detection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Poppins', 'Inter', system-ui, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e9eef3 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+        }
+
+        .dashboard {
+            max-width: 1400px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 2rem;
+            padding: 1.75rem;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e2e8f0;
+        }
+
+        h1 {
+            font-size: 1.9rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1e293b, #2d3a5e);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        h1 small {
+            font-size: 0.8rem;
+            background: #eef2ff;
+            color: #4f46e5;
+            padding: 4px 12px;
+            border-radius: 60px;
+            font-weight: 500;
+        }
+
+        .sub {
+            color: #475569;
+            margin-top: 6px;
+            margin-bottom: 24px;
+            border-left: 3px solid #4f46e5;
+            padding-left: 14px;
+            font-weight: 500;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 1.8rem;
+            margin-top: 1rem;
+        }
+
+        /* Video Panel */
+        .video-panel {
+            background: #f8fafc;
+            border-radius: 1.5rem;
+            padding: 1.2rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        .video-wrapper {
+            background: #0f172a;
+            border-radius: 1.2rem;
+            overflow: hidden;
+            aspect-ratio: 4 / 3;
+            position: relative;
+            border: 2px solid #e2e8f0;
+        }
+
+        #webcamFeed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+
+        #overlayCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            transform: scaleX(-1);
+        }
+
+        .video-controls {
+            display: flex;
+            gap: 14px;
+            margin-top: 18px;
+            justify-content: center;
+        }
+
+        .btn {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            padding: 10px 24px;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #1e293b;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #4f46e5;
+            border-color: #4f46e5;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #4338ca;
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            border-color: #ef4444;
+            color: white;
+        }
+
+        .btn-success {
+            background: #10b981;
+            border-color: #10b981;
+            color: white;
+        }
+
+        /* Volume Card */
+        .volume-card {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            color: white;
+        }
+
+        .volume-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .volume-display {
+            text-align: center;
+            margin: 1.5rem 0;
+        }
+
+        .volume-percentage {
+            font-size: 4rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #4f46e5, #818cf8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .volume-bar-container {
+            background: #334155;
+            border-radius: 30px;
+            height: 12px;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+
+        .volume-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #4f46e5, #818cf8);
+            border-radius: 30px;
+            transition: width 0.05s linear;
+        }
+
+        /* Card Styles */
+        .card {
+            background: #ffffff;
+            border-radius: 1.5rem;
+            padding: 1.2rem 1.5rem;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #0f172a;
+            border-left: 4px solid #4f46e5;
+            padding-left: 12px;
+        }
+
+        /* Mapping Graph */
+        .mapping-graph {
+            background: #f8fafc;
+            border-radius: 1rem;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+
+        .graph-container {
+            position: relative;
+            height: 180px;
+            margin: 0.5rem 0;
+        }
+
+        canvas#mappingCanvas {
+            width: 100%;
+            height: 100%;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        /* History Graph */
+        .history-container {
+            background: #f8fafc;
+            border-radius: 1rem;
+            padding: 1rem;
+        }
+
+        canvas#historyCanvas {
+            width: 100%;
+            height: 130px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        /* Status Grid */
+        .status-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 1rem;
+        }
+
+        .status-item {
+            background: #f8fafc;
+            padding: 10px;
+            border-radius: 0.8rem;
+            text-align: center;
+        }
+
+        .status-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .status-value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .smooth-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 1rem 0;
+            padding: 0.8rem;
+            background: #f8fafc;
+            border-radius: 0.8rem;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider-round {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #cbd5e1;
+            transition: 0.3s;
+            border-radius: 24px;
+        }
+
+        .slider-round:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider-round {
+            background-color: #4f46e5;
+        }
+
+        input:checked + .slider-round:before {
+            transform: translateX(26px);
+        }
+
+        .info-text {
+            font-size: 0.7rem;
+            color: #64748b;
+            background: #f8fafc;
+            padding: 8px;
+            border-radius: 8px;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        @media (max-width: 850px) {
+            .grid-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+</head>
+<body>
+<div class="dashboard">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <h1>🔊 Gesture Volume Control <small>Milestone 3</small></h1>
+            <div class="sub">Volume Mapping & Control Module | Clean Hand Tracking | Smooth Transitions</div>
+        </div>
+        <div style="font-size: 0.7rem; background: #eef2ff; padding: 6px 12px; border-radius: 40px; color: #4f46e5;">
+            🎯 Clean & Clear Detection
+        </div>
+    </div>
+
+    <div class="grid-container">
+        <!-- LEFT: WEBCAM FEED -->
+        <div class="video-panel">
+            <div class="video-wrapper">
+                <video id="webcamFeed" autoplay muted playsinline></video>
+                <canvas id="overlayCanvas"></canvas>
+            </div>
+            <div class="video-controls">
+                <button id="startCamBtn" class="btn btn-primary">▶ Start Camera</button>
+                <button id="stopCamBtn" class="btn btn-danger">⏹️ Stop Camera</button>
+                <button id="resetBtn" class="btn">🔄 Reset Volume</button>
+            </div>
+            <div class="info-text">
+                💡 Clean hand landmarks with small dots | Pinch to control volume | Smooth transitions enabled
+            </div>
+        </div>
+
+        <!-- RIGHT: VOLUME CONTROL INTERFACE -->
+        <div>
+            <!-- Volume Control Card -->
+            <div class="volume-card">
+                <div class="volume-title">
+                    🎚️ Current Volume Level
+                    <span id="syncStatus" style="font-size: 0.7rem; background: #10b981; padding: 2px 8px; border-radius: 20px;">Active</span>
+                </div>
+                <div class="volume-display">
+                    <div class="volume-percentage" id="volumePercentage">0%</div>
+                    <div style="font-size: 0.85rem; opacity: 0.8;">Current Volume</div>
+                </div>
+                <div class="volume-bar-container">
+                    <div class="volume-bar" id="volumeBar" style="width: 0%"></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-top: 0.5rem;">
+                    <span>🔇 Mute</span>
+                    <span>🔊 Max</span>
+                </div>
+            </div>
+
+            <!-- Distance to Volume Mapping -->
+            <div class="card">
+                <div class="card-title">📊 Distance to Volume Mapping</div>
+                <div class="mapping-graph">
+                    <div style="font-size: 0.8rem; font-weight: 500; margin-bottom: 0.5rem;">Volume % vs Finger Distance</div>
+                    <div class="graph-container">
+                        <canvas id="mappingCanvas" width="500" height="180" style="width:100%; height:auto; max-height:180px"></canvas>
+                    </div>
+                    <div class="axis-labels" style="display: flex; justify-content: space-between; font-size: 0.65rem; color: #64748b; margin-top: 0.25rem;">
+                        <span>0mm (Closed)</span>
+                        <span>50mm (Pinch)</span>
+                        <span>100mm (Open)</span>
+                    </div>
+                </div>
+                <div id="currentMapping" style="text-align: center; margin-top: 0.5rem; font-size: 0.85rem; color: #4f46e5; font-weight: 500;">
+                    Current Distance: -- mm → Volume: --%
+                </div>
+            </div>
+
+            <!-- Volume History & Smoothing -->
+            <div class="card">
+                <div class="card-title">📈 Volume History & Smoothing</div>
+                <div class="history-container">
+                    <canvas id="historyCanvas" width="500" height="130" style="width:100%; height:auto; max-height:130px"></canvas>
+                </div>
+                
+                <div class="smooth-toggle">
+                    <span style="font-weight: 500;">✨ Smooth Volume Transitions</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="smoothToggle" checked>
+                        <span class="slider-round"></span>
+                    </label>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 0.8rem;">
+                    <div>
+                        <label style="font-size: 0.7rem; color: #64748b;">Smoothing Factor</label>
+                        <input type="range" id="smoothingFactor" min="0.1" max="0.9" step="0.05" value="0.3" style="width: 100%;">
+                        <div style="font-size: 0.65rem; text-align: center;" id="smoothingValue">0.30 (Medium)</div>
+                    </div>
+                    <div>
+                        <label style="font-size: 0.7rem; color: #64748b;">Response Time</label>
+                        <div style="font-size: 1.1rem; font-weight: 700; color: #4f46e5;" id="responseTime">-- ms</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detection Status -->
+            <div class="card">
+                <div class="card-title">📡 System Status</div>
+                <div class="status-grid">
+                    <div class="status-item">
+                        <div class="status-label">Camera</div>
+                        <div class="status-value" id="cameraStatus">Inactive</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-label">Hands</div>
+                        <div class="status-value" id="handCount">0</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-label">FPS</div>
+                        <div class="status-value" id="fpsValue">0</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-label">Gesture</div>
+                        <div class="status-value" id="gestureType">None</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // DOM Elements
+    const videoElement = document.getElementById('webcamFeed');
+    const canvasElement = document.getElementById('overlayCanvas');
+    const canvasCtx = canvasElement.getContext('2d');
+    
+    let hands = null;
+    let camera = null;
+    let isCameraActive = false;
+    let frameCount = 0;
+    let lastFpsUpdate = performance.now();
+    
+    // Volume Control Variables
+    let rawVolume = 0;
+    let smoothVolume = 0;
+    let currentDistance = 0;
+    let smoothingEnabled = true;
+    let smoothingFactor = 0.3;
+    
+    // History
+    let volumeHistory = [];
+    const MAX_HISTORY = 40;
+    
+    // UI Elements
+    const volumePercentage = document.getElementById('volumePercentage');
+    const volumeBar = document.getElementById('volumeBar');
+    const cameraStatusSpan = document.getElementById('cameraStatus');
+    const handCountSpan = document.getElementById('handCount');
+    const fpsSpan = document.getElementById('fpsValue');
+    const gestureTypeSpan = document.getElementById('gestureType');
+    const currentMappingSpan = document.getElementById('currentMapping');
+    const responseTimeSpan = document.getElementById('responseTime');
+    const smoothToggle = document.getElementById('smoothToggle');
+    const smoothingFactorSlider = document.getElementById('smoothingFactor');
+    const smoothingValueSpan = document.getElementById('smoothingValue');
+    
+    // Canvas for graphs
+    const mappingCanvas = document.getElementById('mappingCanvas');
+    const mappingCtx = mappingCanvas.getContext('2d');
+    const historyCanvas = document.getElementById('historyCanvas');
+    const historyCtx = historyCanvas.getContext('2d');
+    
+    // Set canvas dimensions
+    mappingCanvas.width = 500;
+    mappingCanvas.height = 180;
+    historyCanvas.width = 500;
+    historyCanvas.height = 130;
+    
+    // Distance to Volume Mapping
+    function mapDistanceToVolume(distanceMM) {
+        if (distanceMM <= 20) return 100;
+        if (distanceMM >= 80) return 0;
+        return Math.round(100 - ((distanceMM - 20) / 60) * 100);
+    }
+    
+    // Apply smoothing
+    function applySmoothing(newRawVolume) {
+        if (!smoothingEnabled) return newRawVolume;
+        return smoothVolume * (1 - smoothingFactor) + newRawVolume * smoothingFactor;
+    }
+    
+    // Update volume
+    function updateVolume(distanceMM) {
+        const startTime = performance.now();
+        
+        rawVolume = mapDistanceToVolume(distanceMM);
+        const newSmoothVolume = applySmoothing(rawVolume);
+        smoothVolume = Math.round(newSmoothVolume);
+        
+        volumePercentage.textContent = `${smoothVolume}%`;
+        volumeBar.style.width = `${smoothVolume}%`;
+        
+        volumeHistory.push(smoothVolume);
+        if (volumeHistory.length > MAX_HISTORY) volumeHistory.shift();
+        
+        drawMappingGraph(distanceMM);
+        drawHistoryGraph();
+        
+        currentMappingSpan.innerHTML = `Current Distance: ${Math.round(distanceMM)} mm → Volume: ${smoothVolume}%`;
+        
+        const responseTime = performance.now() - startTime;
+        responseTimeSpan.textContent = `${Math.round(responseTime)} ms`;
+        
+        return smoothVolume;
+    }
+    
+    // Draw mapping graph
+    function drawMappingGraph(currentDistanceMM) {
+        mappingCtx.clearRect(0, 0, mappingCanvas.width, mappingCanvas.height);
+        
+        // Draw axes
+        mappingCtx.beginPath();
+        mappingCtx.strokeStyle = '#cbd5e1';
+        mappingCtx.lineWidth = 1;
+        mappingCtx.moveTo(40, 15);
+        mappingCtx.lineTo(40, mappingCanvas.height - 35);
+        mappingCtx.stroke();
+        mappingCtx.moveTo(40, mappingCanvas.height - 35);
+        mappingCtx.lineTo(mappingCanvas.width - 15, mappingCanvas.height - 35);
+        mappingCtx.stroke();
+        
+        // Draw curve
+        mappingCtx.beginPath();
+        mappingCtx.strokeStyle = '#4f46e5';
+        mappingCtx.lineWidth = 2;
+        let first = true;
+        for (let d = 0; d <= 100; d++) {
+            const volume = mapDistanceToVolume(d);
+            const x = 40 + (d / 100) * (mappingCanvas.width - 55);
+            const y = (mappingCanvas.height - 35) - (volume / 100) * (mappingCanvas.height - 50);
+            if (first) {
+                mappingCtx.moveTo(x, y);
+                first = false;
+            } else {
+                mappingCtx.lineTo(x, y);
+            }
+        }
+        mappingCtx.stroke();
+        
+        // Draw current position
+        if (currentDistanceMM >= 0) {
+            const volume = mapDistanceToVolume(currentDistanceMM);
+            const x = 40 + (currentDistanceMM / 100) * (mappingCanvas.width - 55);
+            const y = (mappingCanvas.height - 35) - (volume / 100) * (mappingCanvas.height - 50);
+            mappingCtx.beginPath();
+            mappingCtx.fillStyle = '#ef4444';
+            mappingCtx.arc(x, y, 5, 0, 2 * Math.PI);
+            mappingCtx.fill();
+            mappingCtx.fillStyle = 'white';
+            mappingCtx.arc(x, y, 2.5, 0, 2 * Math.PI);
+            mappingCtx.fill();
+        }
+        
+        // Labels
+        mappingCtx.fillStyle = '#64748b';
+        mappingCtx.font = '9px "Segoe UI"';
+        mappingCtx.fillText('Volume %', 8, 30);
+        mappingCtx.fillText('Distance (mm)', mappingCanvas.width - 65, mappingCanvas.height - 12);
+    }
+    
+    // Draw history graph
+    function drawHistoryGraph() {
+        historyCtx.clearRect(0, 0, historyCanvas.width, historyCanvas.height);
+        if (volumeHistory.length === 0) return;
+        
+        // Grid
+        historyCtx.strokeStyle = '#e2e8f0';
+        historyCtx.lineWidth = 0.5;
+        for (let i = 0; i <= 4; i++) {
+            const y = 15 + (i * (historyCanvas.height - 35) / 4);
+            historyCtx.beginPath();
+            historyCtx.moveTo(35, y);
+            historyCtx.lineTo(historyCanvas.width - 15, y);
+            historyCtx.stroke();
+        }
+        
+        // Volume line
+        historyCtx.beginPath();
+        historyCtx.strokeStyle = '#4f46e5';
+        historyCtx.lineWidth = 2;
+        const step = (historyCanvas.width - 50) / Math.max(1, volumeHistory.length - 1);
+        
+        for (let i = 0; i < volumeHistory.length; i++) {
+            const x = 35 + (i * step);
+            const y = (historyCanvas.height - 25) - (volumeHistory[i] / 100) * (historyCanvas.height - 45);
+            if (i === 0) historyCtx.moveTo(x, y);
+            else historyCtx.lineTo(x, y);
+        }
+        historyCtx.stroke();
+        
+        // Fill
+        historyCtx.lineTo(35 + ((volumeHistory.length - 1) * step), historyCanvas.height - 25);
+        historyCtx.lineTo(35, historyCanvas.height - 25);
+        historyCtx.closePath();
+        historyCtx.fillStyle = 'rgba(79, 70, 229, 0.1)';
+        historyCtx.fill();
+        
+        historyCtx.fillStyle = '#64748b';
+        historyCtx.font = '8px "Segoe UI"';
+        historyCtx.fillText('Volume %', 5, 25);
+        historyCtx.fillText('Time', historyCanvas.width - 30, historyCanvas.height - 8);
+    }
+    
+    // Calculate distance
+    function calculateDistance(point1, point2) {
+        const dx = point1.x - point2.x;
+        const dy = point1.y - point2.y;
+        const dz = (point1.z - point2.z) || 0;
+        const normalizedDistance = Math.sqrt(dx*dx + dy*dy + dz*dz);
+        return Math.min(120, Math.max(0, normalizedDistance * 1100));
+    }
+    
+    // Classify gesture
+    function classifyGesture(distanceMM) {
+        if (distanceMM > 80) return "Open Hand ✋";
+        if (distanceMM > 40) return "Pinch 🤏";
+        if (distanceMM > 20) return "Hard Pinch ⚡";
+        return "Closed Fist 👊";
+    }
+    
+    // Draw hand landmarks with SMALL and CLEAR dots
+    function drawHandLandmarks(landmarksList, canvasW, canvasH, distanceMM) {
+        if (!landmarksList || landmarksList.length === 0) return;
+        
+        canvasCtx.clearRect(0, 0, canvasW, canvasH);
+        
+        const connections = [
+            [0,1], [1,2], [2,3], [3,4], [0,5], [5,6], [6,7], [7,8],
+            [0,9], [9,10], [10,11], [11,12], [0,13], [13,14], [14,15], [15,16],
+            [0,17], [17,18], [18,19], [19,20], [5,9], [9,13], [13,17]
+        ];
+        
+        for (const hand of landmarksList) {
+            // Draw connections - THIN lines
+            for (let conn of connections) {
+                const start = hand[conn[0]];
+                const end = hand[conn[1]];
+                if (start && end) {
+                    canvasCtx.beginPath();
+                    canvasCtx.moveTo(start.x * canvasW, start.y * canvasH);
+                    canvasCtx.lineTo(end.x * canvasW, end.y * canvasH);
+                    canvasCtx.strokeStyle = '#4f46e5';
+                    canvasCtx.lineWidth = 1.5;
+                    canvasCtx.stroke();
+                }
+            }
+            
+            // Draw landmarks - SMALL dots (radius 2px)
+            for (let i = 0; i < hand.length; i++) {
+                const lm = hand[i];
+                canvasCtx.beginPath();
+                canvasCtx.arc(lm.x * canvasW, lm.y * canvasH, 2, 0, 2 * Math.PI);
+                
+                // Color based on pinch distance
+                if (distanceMM > 80) canvasCtx.fillStyle = '#10b981';
+                else if (distanceMM > 40) canvasCtx.fillStyle = '#f59e0b';
+                else canvasCtx.fillStyle = '#ef4444';
+                
+                canvasCtx.fill();
+                canvasCtx.strokeStyle = 'rgba(255,255,255,0.8)';
+                canvasCtx.lineWidth = 0.8;
+                canvasCtx.stroke();
+            }
+            
+            // Draw distance line - subtle
+            if (hand[4] && hand[8]) {
+                const thumb = hand[4];
+                const index = hand[8];
+                canvasCtx.beginPath();
+                canvasCtx.moveTo(thumb.x * canvasW, thumb.y * canvasH);
+                canvasCtx.lineTo(index.x * canvasW, index.y * canvasH);
+                canvasCtx.strokeStyle = '#ff6b6b';
+                canvasCtx.lineWidth = 2;
+                canvasCtx.stroke();
+                
+                // Distance text with background
+                const midX = (thumb.x + index.x) / 2 * canvasW;
+                const midY = (thumb.y + index.y) / 2 * canvasH - 12;
+                canvasCtx.font = 'bold 11px "Segoe UI"';
+                const text = `${Math.round(distanceMM)}mm`;
+                const metrics = canvasCtx.measureText(text);
+                canvasCtx.fillStyle = 'rgba(0,0,0,0.5)';
+                canvasCtx.fillRect(midX - metrics.width/2 - 2, midY - 9, metrics.width + 4, 14);
+                canvasCtx.fillStyle = '#ffffff';
+                canvasCtx.fillText(text, midX - metrics.width/2, midY);
+            }
+        }
+    }
+    
+    // MediaPipe results
+    function onHandResults(results) {
+        if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+            const landmarks = results.multiHandLandmarks[0];
+            handCountSpan.innerText = results.multiHandLandmarks.length;
+            
+            if (landmarks[4] && landmarks[8]) {
+                const distanceMM = calculateDistance(landmarks[4], landmarks[8]);
+                currentDistance = distanceMM;
+                
+                const volume = updateVolume(distanceMM);
+                gestureTypeSpan.textContent = classifyGesture(distanceMM);
+                
+                if (canvasElement.width && canvasElement.height) {
+                    drawHandLandmarks(results.multiHandLandmarks, canvasElement.width, canvasElement.height, distanceMM);
+                }
+            }
+        } else {
+            handCountSpan.innerText = "0";
+            gestureTypeSpan.textContent = "None";
+            canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+        }
+    }
+    
+    // Initialize MediaPipe
+    function initMediaPipe() {
+        hands = new Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+        hands.setOptions({
+            staticImageMode: false,
+            maxNumHands: 1,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.7,
+            minTrackingConfidence: 0.7
+        });
+        hands.onResults(onHandResults);
+    }
+    
+    // Start camera
+    async function startCamera() {
+        if (isCameraActive) return;
+        if (!hands) initMediaPipe();
+        
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+            videoElement.srcObject = stream;
+            await videoElement.play();
+            
+            videoElement.onloadedmetadata = () => {
+                canvasElement.width = videoElement.videoWidth;
+                canvasElement.height = videoElement.videoHeight;
+            };
+            
+            camera = new Camera(videoElement, {
+                onFrame: async () => {
+                    if (hands && videoElement.videoWidth) {
+                        await hands.send({ image: videoElement });
+                    }
+                },
+                width: 640,
+                height: 480
+            });
+            camera.start();
+            isCameraActive = true;
+            cameraStatusSpan.innerText = "Active";
+            
+            frameCount = 0;
+            lastFpsUpdate = performance.now();
+            function updateFPS() {
+                if (!isCameraActive) return;
+                frameCount++;
+                const now = performance.now();
+                if (now - lastFpsUpdate >= 1000) {
+                    fpsSpan.innerText = frameCount;
+                    frameCount = 0;
+                    lastFpsUpdate = now;
+                }
+                requestAnimationFrame(updateFPS);
+            }
+            updateFPS();
+        } catch (err) {
+            console.error(err);
+            alert("Camera access denied");
+        }
+    }
+    
+    function stopCamera() {
+        if (camera) {
+            camera.stop();
+            camera = null;
+        }
+        if (videoElement.srcObject) {
+            videoElement.srcObject.getTracks().forEach(track => track.stop());
+            videoElement.srcObject = null;
+        }
+        isCameraActive = false;
+        cameraStatusSpan.innerText = "Inactive";
+        handCountSpan.innerText = "0";
+        canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+    }
+    
+    function resetVolume() {
+        smoothVolume = 0;
+        rawVolume = 0;
+        volumePercentage.textContent = "0%";
+        volumeBar.style.width = "0%";
+        volumeHistory = [];
+        drawHistoryGraph();
+    }
+    
+    // Event listeners
+    document.getElementById('startCamBtn').addEventListener('click', startCamera);
+    document.getElementById('stopCamBtn').addEventListener('click', stopCamera);
+    document.getElementById('resetBtn').addEventListener('click', resetVolume);
+    
+    smoothToggle.addEventListener('change', (e) => {
+        smoothingEnabled = e.target.checked;
+    });
+    
+    smoothingFactorSlider.addEventListener('input', (e) => {
+        smoothingFactor = parseFloat(e.target.value);
+        smoothingValueSpan.textContent = `${smoothingFactor.toFixed(2)} (${smoothingFactor < 0.3 ? 'Light' : smoothingFactor < 0.6 ? 'Medium' : 'Heavy'})`;
+    });
+    
+    // Initialize
+    initMediaPipe();
+    drawMappingGraph(0);
+    drawHistoryGraph();
+</script>
+</body>
+</html>

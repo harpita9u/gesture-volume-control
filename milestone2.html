@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Milestone 2: Fixed Closed Fist Detection | Multi-Gesture Recognition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Poppins', 'Inter', system-ui, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #e9eef3 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+        }
+
+        .dashboard {
+            max-width: 1400px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 2rem;
+            padding: 1.75rem;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e2e8f0;
+        }
+
+        h1 {
+            font-size: 1.9rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1e293b, #2d3a5e);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        h1 small {
+            font-size: 0.8rem;
+            background: #eef2ff;
+            color: #4f46e5;
+            padding: 4px 12px;
+            border-radius: 60px;
+            font-weight: 500;
+        }
+
+        .sub {
+            color: #475569;
+            margin-top: 6px;
+            margin-bottom: 24px;
+            border-left: 3px solid #4f46e5;
+            padding-left: 14px;
+            font-weight: 500;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 1.8rem;
+            margin-top: 1rem;
+        }
+
+        /* Video Panel */
+        .video-panel {
+            background: #f8fafc;
+            border-radius: 1.5rem;
+            padding: 1.2rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        .video-wrapper {
+            background: #0f172a;
+            border-radius: 1.2rem;
+            overflow: hidden;
+            aspect-ratio: 4 / 3;
+            position: relative;
+            border: 2px solid #e2e8f0;
+        }
+
+        #webcamFeed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+
+        #overlayCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            transform: scaleX(-1);
+        }
+
+        .video-controls {
+            display: flex;
+            gap: 14px;
+            margin-top: 18px;
+            justify-content: center;
+        }
+
+        .btn {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            padding: 10px 24px;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #1e293b;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #4f46e5;
+            border-color: #4f46e5;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #4338ca;
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            border-color: #ef4444;
+            color: white;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border-color: #4f46e5;
+            color: #4f46e5;
+        }
+
+        /* Cards */
+        .card {
+            background: #ffffff;
+            border-radius: 1.5rem;
+            padding: 1.2rem 1.5rem;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: #0f172a;
+            border-left: 4px solid #4f46e5;
+            padding-left: 12px;
+        }
+
+        /* Gesture Display */
+        .gesture-display {
+            text-align: center;
+            padding: 1.5rem;
+            background: linear-gradient(135deg, #4f46e5, #818cf8);
+            border-radius: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .gesture-name {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 0.5rem;
+        }
+
+        .gesture-icon {
+            font-size: 4rem;
+            margin: 0.5rem 0;
+        }
+
+        /* Distance Meter */
+        .distance-meter {
+            background: #f8fafc;
+            border-radius: 1rem;
+            padding: 1.2rem;
+            margin: 1rem 0;
+        }
+
+        .distance-value {
+            text-align: center;
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #4f46e5;
+        }
+
+        .distance-unit {
+            font-size: 1rem;
+            color: #64748b;
+        }
+
+        .slider-container {
+            margin: 1rem 0;
+        }
+
+        .slider {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 10px;
+            position: relative;
+        }
+
+        .slider-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4f46e5, #818cf8);
+            border-radius: 10px;
+            transition: width 0.1s ease;
+        }
+
+        .slider-markers {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 0.5rem;
+            font-size: 0.75rem;
+            color: #64748b;
+        }
+
+        /* Multi-Gesture States */
+        .gesture-states {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.8rem;
+            margin: 1rem 0;
+        }
+
+        .state-card {
+            background: #f8fafc;
+            padding: 0.8rem;
+            border-radius: 0.8rem;
+            text-align: center;
+            border: 2px solid #e2e8f0;
+            transition: all 0.3s;
+        }
+
+        .state-card.active {
+            border-color: #4f46e5;
+            background: #eef2ff;
+            transform: scale(1.02);
+        }
+
+        .state-name {
+            font-weight: 700;
+            font-size: 0.8rem;
+            color: #334155;
+        }
+
+        .state-icon {
+            font-size: 1.5rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .state-range {
+            font-size: 0.65rem;
+            color: #64748b;
+            margin-top: 0.25rem;
+        }
+
+        /* Status Grid */
+        .status-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 1rem;
+        }
+
+        .status-item {
+            background: #f8fafc;
+            padding: 10px;
+            border-radius: 0.8rem;
+            text-align: center;
+        }
+
+        .status-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .status-value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 0.5rem 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #10b981;
+            transition: width 0.2s;
+        }
+
+        .info-text {
+            font-size: 0.7rem;
+            color: #64748b;
+            background: #f8fafc;
+            padding: 8px;
+            border-radius: 8px;
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        .finger-status {
+            font-size: 0.7rem;
+            color: #4f46e5;
+            margin-top: 8px;
+            text-align: center;
+        }
+
+        @media (max-width: 850px) {
+            .grid-container {
+                grid-template-columns: 1fr;
+            }
+            .gesture-states {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+</head>
+<body>
+<div class="dashboard">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <h1>✋ Multi-Gesture Recognition <small>Milestone 2 - Fixed</small></h1>
+            <div class="sub">6 Gesture Types | Advanced Closed Fist Detection | Real-time Classification</div>
+        </div>
+        <div style="font-size: 0.7rem; background: #eef2ff; padding: 6px 12px; border-radius: 40px; color: #4f46e5;">
+            🎯 Enhanced Finger Tracking
+        </div>
+    </div>
+
+    <div class="grid-container">
+        <!-- LEFT: WEBCAM FEED -->
+        <div class="video-panel">
+            <div class="video-wrapper">
+                <video id="webcamFeed" autoplay muted playsinline></video>
+                <canvas id="overlayCanvas"></canvas>
+            </div>
+            <div class="video-controls">
+                <button id="startCamBtn" class="btn btn-primary">▶ Start Camera</button>
+                <button id="stopCamBtn" class="btn btn-danger">⏹️ Stop Camera</button>
+                <button id="captureBtn" class="btn btn-outline">📸 Capture</button>
+            </div>
+            <div class="info-text">
+                📊 Make a FIST to see detection | All 5 fingers analyzed for accurate gesture recognition
+            </div>
+        </div>
+
+        <!-- RIGHT: GESTURE RECOGNITION INTERFACE -->
+        <div>
+            <!-- Current Gesture Display -->
+            <div class="card">
+                <div class="card-title">🎭 Current Gesture</div>
+                <div class="gesture-display">
+                    <div class="gesture-icon" id="gestureIcon">✋</div>
+                    <div class="gesture-name" id="gestureName">Open Hand</div>
+                    <div class="distance-value" id="distanceDisplay">
+                        0<span class="distance-unit"> mm</span>
+                    </div>
+                    <div class="finger-status" id="fingerStatus">All fingers extended</div>
+                </div>
+
+                <!-- Distance Measurement Slider -->
+                <div class="distance-meter">
+                    <div style="font-weight: 600; margin-bottom: 0.5rem;">📏 Pinch Distance</div>
+                    <div class="slider-container">
+                        <div class="slider">
+                            <div class="slider-fill" id="distanceFill" style="width: 0%"></div>
+                        </div>
+                        <div class="slider-markers">
+                            <span>0mm</span>
+                            <span>25mm</span>
+                            <span>50mm</span>
+                            <span>75mm</span>
+                            <span>100mm</span>
+                        </div>
+                    </div>
+                    <div style="text-align: center; margin-top: 0.5rem; font-size: 0.85rem; color: #4f46e5; font-weight: 600;" id="liveDistance">
+                        Thumb-Index: 0 mm
+                    </div>
+                </div>
+            </div>
+
+            <!-- Multi-Gesture States -->
+            <div class="card">
+                <div class="card-title">🎯 Gesture Library</div>
+                <div class="gesture-states">
+                    <div class="state-card" id="stateOpen">
+                        <div class="state-icon">✋</div>
+                        <div class="state-name">Open Hand</div>
+                        <div class="state-range">All fingers open</div>
+                    </div>
+                    <div class="state-card" id="statePinchLight">
+                        <div class="state-icon">🤏</div>
+                        <div class="state-name">Light Pinch</div>
+                        <div class="state-range">60-80mm</div>
+                    </div>
+                    <div class="state-card" id="statePinchMedium">
+                        <div class="state-icon">🔘</div>
+                        <div class="state-name">Medium Pinch</div>
+                        <div class="state-range">40-60mm</div>
+                    </div>
+                    <div class="state-card" id="statePinchHard">
+                        <div class="state-icon">⚡</div>
+                        <div class="state-name">Hard Pinch</div>
+                        <div class="state-range">20-40mm</div>
+                    </div>
+                    <div class="state-card" id="stateClosed">
+                        <div class="state-icon">👊</div>
+                        <div class="state-name">Closed Fist</div>
+                        <div class="state-range">All fingers curled</div>
+                    </div>
+                    <div class="state-card" id="stateTightFist">
+                        <div class="state-icon">💪</div>
+                        <div class="state-name">Tight Fist</div>
+                        <div class="state-range">Maximum grip</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detection Status -->
+            <div class="card">
+                <div class="card-title">📊 Detection Status</div>
+                <div class="status-grid">
+                    <div class="status-item">
+                        <div class="status-label">Camera</div>
+                        <div class="status-value" id="cameraStatus">Inactive</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-label">Hands</div>
+                        <div class="status-value" id="handCount">0</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-label">FPS</div>
+                        <div class="status-value" id="fpsValue">0</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-label">Gesture Quality</div>
+                        <div class="status-value" id="gestureQuality">-</div>
+                    </div>
+                </div>
+                
+                <!-- Volume Preview -->
+                <div style="margin-top: 1rem;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                        <span style="font-weight: 600;">🔊 Volume Level</span>
+                        <span id="volumePercent" style="font-weight: 700; color: #4f46e5;">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="volumeBar" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Parameters -->
+            <div class="card">
+                <div class="card-title">⚙️ Detection Parameters</div>
+                <div style="margin-bottom: 0.8rem;">
+                    <label style="font-size: 0.85rem;">Detection Confidence: <span id="detConfVal">0.75</span></label>
+                    <input type="range" id="detectionConfidence" min="0.5" max="0.95" step="0.01" value="0.75" style="width: 100%; margin-top: 0.25rem;">
+                </div>
+                <div style="margin-bottom: 0.8rem;">
+                    <label style="font-size: 0.85rem;">Tracking Confidence: <span id="trackConfVal">0.80</span></label>
+                    <input type="range" id="trackingConfidence" min="0.5" max="0.95" step="0.01" value="0.80" style="width: 100%; margin-top: 0.25rem;">
+                </div>
+                <button id="applySettingsBtn" class="btn" style="width: 100%; background: #4f46e5; color: white; border: none;">Apply Settings</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // DOM Elements
+    const videoElement = document.getElementById('webcamFeed');
+    const canvasElement = document.getElementById('overlayCanvas');
+    const canvasCtx = canvasElement.getContext('2d');
+    
+    let hands = null;
+    let camera = null;
+    let isCameraActive = false;
+    let frameCount = 0;
+    let lastFpsUpdate = performance.now();
+    
+    // Settings
+    let detectionConf = 0.75;
+    let trackingConf = 0.80;
+    
+    // Gesture data
+    let currentDistance = 0;
+    let currentGesture = "Open Hand";
+    let currentVolume = 0;
+    let fingerStatusText = "All fingers extended";
+    
+    // UI Elements
+    const gestureNameEl = document.getElementById('gestureName');
+    const gestureIconEl = document.getElementById('gestureIcon');
+    const distanceDisplayEl = document.getElementById('distanceDisplay');
+    const liveDistanceEl = document.getElementById('liveDistance');
+    const distanceFill = document.getElementById('distanceFill');
+    const volumeBar = document.getElementById('volumeBar');
+    const volumePercent = document.getElementById('volumePercent');
+    const cameraStatusSpan = document.getElementById('cameraStatus');
+    const handCountSpan = document.getElementById('handCount');
+    const fpsSpan = document.getElementById('fpsValue');
+    const gestureQualitySpan = document.getElementById('gestureQuality');
+    const fingerStatusSpan = document.getElementById('fingerStatus');
+    
+    // State cards
+    const stateOpen = document.getElementById('stateOpen');
+    const statePinchLight = document.getElementById('statePinchLight');
+    const statePinchMedium = document.getElementById('statePinchMedium');
+    const statePinchHard = document.getElementById('statePinchHard');
+    const stateClosed = document.getElementById('stateClosed');
+    const stateTightFist = document.getElementById('stateTightFist');
+    
+    // ADVANCED FIST DETECTION - Checks all fingers
+    function isFistClosed(landmarks) {
+        if (!landmarks || landmarks.length < 21) return false;
+        
+        // Finger tip indices and corresponding PIP (middle joint) indices
+        const fingers = [
+            { tip: 8, pip: 6, mcp: 5, name: "Index" },      // Index finger
+            { tip: 12, pip: 10, mcp: 9, name: "Middle" },    // Middle finger
+            { tip: 16, pip: 14, mcp: 13, name: "Ring" },     // Ring finger
+            { tip: 20, pip: 18, mcp: 17, name: "Pinky" }     // Pinky finger
+        ];
+        
+        // Thumb detection (special case)
+        const thumbTip = landmarks[4];
+        const thumbBase = landmarks[2];
+        const thumbIsClosed = thumbTip && thumbBase && (thumbTip.x < thumbBase.x); // Thumb curled in
+        
+        let closedCount = 0;
+        
+        // Check each finger
+        for (let finger of fingers) {
+            const tip = landmarks[finger.tip];
+            const pip = landmarks[finger.pip];
+            const mcp = landmarks[finger.mcp];
+            
+            if (tip && pip && mcp) {
+                // Finger is closed if tip Y is greater than PIP Y (for vertical orientation)
+                // or if tip is close to palm
+                const isClosed = (tip.y > pip.y + 0.02) || (tip.y > mcp.y + 0.03);
+                if (isClosed) closedCount++;
+            }
+        }
+        
+        // Add thumb to count
+        if (thumbIsClosed) closedCount++;
+        
+        // Also check the distance between thumb and index for additional confirmation
+        const thumb = landmarks[4];
+        const index = landmarks[8];
+        let pinchDistance = 100;
+        if (thumb && index) {
+            const dx = thumb.x - index.x;
+            const dy = thumb.y - index.y;
+            pinchDistance = Math.sqrt(dx*dx + dy*dy) * 1000;
+        }
+        
+        // Fist detection: at least 4 fingers closed OR pinch distance very small
+        const isFist = (closedCount >= 4) || (pinchDistance < 25);
+        
+        return isFist;
+    }
+    
+    // Get detailed finger status for display
+    function getFingerStatus(landmarks) {
+        if (!landmarks || landmarks.length < 21) return "No hand detected";
+        
+        const fingers = [
+            { tip: 4, base: 2, name: "Thumb", extended: false },
+            { tip: 8, pip: 6, name: "Index", extended: false },
+            { tip: 12, pip: 10, name: "Middle", extended: false },
+            { tip: 16, pip: 14, name: "Ring", extended: false },
+            { tip: 20, pip: 18, name: "Pinky", extended: false }
+        ];
+        
+        // Check thumb (special)
+        const thumbTip = landmarks[4];
+        const thumbBase = landmarks[2];
+        fingers[0].extended = thumbTip && thumbBase && (thumbTip.x > thumbBase.x);
+        
+        // Check other fingers
+        for (let i = 1; i < fingers.length; i++) {
+            const tip = landmarks[fingers[i].tip];
+            const pip = landmarks[fingers[i].pip];
+            if (tip && pip) {
+                fingers[i].extended = tip.y < pip.y; // Tip above PIP = extended
+            }
+        }
+        
+        const extendedCount = fingers.filter(f => f.extended).length;
+        
+        if (extendedCount >= 4) return "All fingers extended";
+        if (extendedCount === 0) return "All fingers curled (FIST!)";
+        if (extendedCount === 1) return "Only thumb extended";
+        if (extendedCount === 2) return "Two fingers extended";
+        return `${extendedCount} fingers extended`;
+    }
+    
+    // Calculate distance between thumb and index
+    function calculateDistance(point1, point2) {
+        const dx = point1.x - point2.x;
+        const dy = point1.y - point2.y;
+        const dz = (point1.z - point2.z) || 0;
+        const normalizedDistance = Math.sqrt(dx*dx + dy*dy + dz*dz);
+        let distanceMM = normalizedDistance * 1200;
+        distanceMM = Math.min(120, Math.max(0, distanceMM));
+        return distanceMM;
+    }
+    
+    // Enhanced gesture classification with fist priority
+    function classifyGesture(distanceMM, isFist) {
+        // FIST TAKES PRIORITY - Overrides distance-based classification
+        if (isFist) {
+            if (distanceMM < 15) {
+                return { name: "Tight Fist", icon: "💪", range: "Maximum grip", level: 5 };
+            }
+            return { name: "Closed Fist", icon: "👊", range: "All fingers curled", level: 4 };
+        }
+        
+        // Normal distance-based classification when not a fist
+        if (distanceMM > 80) {
+            return { name: "Open Hand", icon: "✋", range: "All fingers open", level: 0 };
+        } else if (distanceMM > 60) {
+            return { name: "Light Pinch", icon: "🤏", range: "60-80mm", level: 1 };
+        } else if (distanceMM > 40) {
+            return { name: "Medium Pinch", icon: "🔘", range: "40-60mm", level: 2 };
+        } else if (distanceMM > 20) {
+            return { name: "Hard Pinch", icon: "⚡", range: "20-40mm", level: 3 };
+        } else if (distanceMM > 10) {
+            return { name: "Near Pinch", icon: "🎯", range: "10-20mm", level: 3.5 };
+        } else {
+            return { name: "Pinch Close", icon: "🔴", range: "< 10mm", level: 3.8 };
+        }
+    }
+    
+    // Map distance to volume
+    function mapDistanceToVolume(distanceMM, isFist) {
+        if (isFist) {
+            return 100; // Fist = max volume
+        }
+        
+        let volume;
+        if (distanceMM <= 10) {
+            volume = 95;
+        } else if (distanceMM >= 80) {
+            volume = 0;
+        } else {
+            const t = (distanceMM - 10) / 70;
+            volume = 95 * (1 - Math.pow(t, 1.5));
+        }
+        return Math.min(100, Math.max(0, Math.round(volume)));
+    }
+    
+    // Update all UI
+    function updateGestureUI(distanceMM, isFist, fingerStatus) {
+        const gesture = classifyGesture(distanceMM, isFist);
+        currentGesture = gesture.name;
+        currentDistance = distanceMM;
+        
+        // Update displays
+        gestureNameEl.textContent = gesture.name;
+        gestureIconEl.textContent = gesture.icon;
+        distanceDisplayEl.innerHTML = `${Math.round(distanceMM)}<span class="distance-unit"> mm</span>`;
+        liveDistanceEl.textContent = `Thumb-Index: ${Math.round(distanceMM)} mm`;
+        fingerStatusSpan.textContent = fingerStatus;
+        
+        // Update slider fill
+        const fillPercent = Math.min(100, (distanceMM / 100) * 100);
+        distanceFill.style.width = `${fillPercent}%`;
+        
+        // Update volume
+        const volume = mapDistanceToVolume(distanceMM, isFist);
+        currentVolume = volume;
+        volumeBar.style.width = `${volume}%`;
+        volumePercent.textContent = `${volume}%`;
+        
+        // Update active state cards
+        stateOpen.classList.remove('active');
+        statePinchLight.classList.remove('active');
+        statePinchMedium.classList.remove('active');
+        statePinchHard.classList.remove('active');
+        stateClosed.classList.remove('active');
+        stateTightFist.classList.remove('active');
+        
+        if (gesture.name === "Open Hand") stateOpen.classList.add('active');
+        else if (gesture.name === "Light Pinch") statePinchLight.classList.add('active');
+        else if (gesture.name === "Medium Pinch") statePinchMedium.classList.add('active');
+        else if (gesture.name === "Hard Pinch") statePinchHard.classList.add('active');
+        else if (gesture.name === "Closed Fist") stateClosed.classList.add('active');
+        else if (gesture.name === "Tight Fist") stateTightFist.classList.add('active');
+        
+        // Gesture quality feedback
+        if (isFist) {
+            gestureQualitySpan.textContent = "FIST DETECTED!";
+            gestureQualitySpan.style.color = "#ef4444";
+        } else if (distanceMM > 0) {
+            if (gesture.level >= 3) {
+                gestureQualitySpan.textContent = "Excellent";
+                gestureQualitySpan.style.color = "#10b981";
+            } else if (gesture.level >= 1) {
+                gestureQualitySpan.textContent = "Good";
+                gestureQualitySpan.style.color = "#f59e0b";
+            } else {
+                gestureQualitySpan.textContent = "Active";
+                gestureQualitySpan.style.color = "#4f46e5";
+            }
+        } else {
+            gestureQualitySpan.textContent = "-";
+        }
+    }
+    
+    // Draw hand landmarks
+    function drawHandLandmarks(landmarksList, canvasW, canvasH, distanceMM, isFist) {
+        if (!landmarksList || landmarksList.length === 0) return;
+        
+        canvasCtx.clearRect(0, 0, canvasW, canvasH);
+        
+        const connections = [
+            [0,1], [1,2], [2,3], [3,4], [0,5], [5,6], [6,7], [7,8],
+            [0,9], [9,10], [10,11], [11,12], [0,13], [13,14], [14,15], [15,16],
+            [0,17], [17,18], [18,19], [19,20], [5,9], [9,13], [13,17]
+        ];
+        
+        for (const hand of landmarksList) {
+            // Draw connections
+            for (let conn of connections) {
+                const start = hand[conn[0]];
+                const end = hand[conn[1]];
+                if (start && end) {
+                    canvasCtx.beginPath();
+                    canvasCtx.moveTo(start.x * canvasW, start.y * canvasH);
+                    canvasCtx.lineTo(end.x * canvasW, end.y * canvasH);
+                    canvasCtx.strokeStyle = isFist ? '#ef4444' : '#4f46e5';
+                    canvasCtx.lineWidth = 1.8;
+                    canvasCtx.stroke();
+                }
+            }
+            
+            // Draw landmarks - color based on fist detection
+            for (let i = 0; i < hand.length; i++) {
+                const lm = hand[i];
+                canvasCtx.beginPath();
+                canvasCtx.arc(lm.x * canvasW, lm.y * canvasH, 2.5, 0, 2 * Math.PI);
+                
+                if (isFist) {
+                    canvasCtx.fillStyle = '#ef4444';
+                } else if (distanceMM > 80) {
+                    canvasCtx.fillStyle = '#10b981';
+                } else if (distanceMM > 40) {
+                    canvasCtx.fillStyle = '#f59e0b';
+                } else {
+                    canvasCtx.fillStyle = '#ef4444';
+                }
+                canvasCtx.fill();
+                canvasCtx.strokeStyle = '#ffffff';
+                canvasCtx.lineWidth = 1;
+                canvasCtx.stroke();
+            }
+            
+            // Draw distance line
+            if (hand[4] && hand[8]) {
+                const thumb = hand[4];
+                const index = hand[8];
+                canvasCtx.beginPath();
+                canvasCtx.moveTo(thumb.x * canvasW, thumb.y * canvasH);
+                canvasCtx.lineTo(index.x * canvasW, index.y * canvasH);
+                canvasCtx.strokeStyle = isFist ? '#ff6666' : '#ff6b6b';
+                canvasCtx.lineWidth = 3;
+                canvasCtx.stroke();
+                
+                const midX = (thumb.x + index.x) / 2 * canvasW;
+                const midY = (thumb.y + index.y) / 2 * canvasH - 15;
+                canvasCtx.font = 'bold 12px "Segoe UI"';
+                const text = `${Math.round(distanceMM)}mm`;
+                const metrics = canvasCtx.measureText(text);
+                canvasCtx.fillStyle = 'rgba(0,0,0,0.6)';
+                canvasCtx.fillRect(midX - metrics.width/2 - 2, midY - 10, metrics.width + 4, 18);
+                canvasCtx.fillStyle = '#ffffff';
+                canvasCtx.fillText(text, midX - metrics.width/2, midY);
+            }
+            
+            // Add FIST indicator if detected
+            if (isFist) {
+                canvasCtx.font = 'bold 14px "Segoe UI"';
+                canvasCtx.fillStyle = '#ef4444';
+                canvasCtx.shadowBlur = 4;
+                canvasCtx.shadowColor = 'black';
+                canvasCtx.fillText('👊 FIST DETECTED!', canvasW - 100, 30);
+                canvasCtx.shadowBlur = 0;
+            }
+        }
+    }
+    
+    // MediaPipe results callback
+    function onHandResults(results) {
+        if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+            const landmarks = results.multiHandLandmarks[0];
+            handCountSpan.innerText = results.multiHandLandmarks.length;
+            
+            if (landmarks[4] && landmarks[8]) {
+                const distanceMM = calculateDistance(landmarks[4], landmarks[8]);
+                const isFist = isFistClosed(landmarks);
+                const fingerStatus = getFingerStatus(landmarks);
+                
+                updateGestureUI(distanceMM, isFist, fingerStatus);
+                
+                if (canvasElement.width && canvasElement.height) {
+                    drawHandLandmarks(results.multiHandLandmarks, canvasElement.width, canvasElement.height, distanceMM, isFist);
+                }
+            } else {
+                canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+                drawHandLandmarks(results.multiHandLandmarks, canvasElement.width, canvasElement.height, 0, false);
+            }
+        } else {
+            handCountSpan.innerText = "0";
+            updateGestureUI(0, false, "No hand detected");
+            canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+        }
+    }
+    
+    // Initialize MediaPipe
+    function initMediaPipe() {
+        hands = new Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+        hands.setOptions({
+            staticImageMode: false,
+            maxNumHands: 1,
+            modelComplexity: 1,
+            minDetectionConfidence: detectionConf,
+            minTrackingConfidence: trackingConf
+        });
+        hands.onResults(onHandResults);
+    }
+    
+    // Start camera
+    async function startCamera() {
+        if (isCameraActive) return;
+        if (!hands) initMediaPipe();
+        
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+            videoElement.srcObject = stream;
+            await videoElement.play();
+            
+            videoElement.onloadedmetadata = () => {
+                canvasElement.width = videoElement.videoWidth;
+                canvasElement.height = videoElement.videoHeight;
+            };
+            
+            camera = new Camera(videoElement, {
+                onFrame: async () => {
+                    if (hands && videoElement.videoWidth) {
+                        await hands.send({ image: videoElement });
+                    }
+                },
+                width: 640,
+                height: 480
+            });
+            camera.start();
+            isCameraActive = true;
+            cameraStatusSpan.innerText = "Active";
+            
+            frameCount = 0;
+            lastFpsUpdate = performance.now();
+            function updateFPS() {
+                if (!isCameraActive) return;
+                frameCount++;
+                const now = performance.now();
+                if (now - lastFpsUpdate >= 1000) {
+                    fpsSpan.innerText = frameCount;
+                    frameCount = 0;
+                    lastFpsUpdate = now;
+                }
+                requestAnimationFrame(updateFPS);
+            }
+            updateFPS();
+        } catch (err) {
+            console.error(err);
+            alert("Camera access denied");
+        }
+    }
+    
+    function stopCamera() {
+        if (camera) {
+            camera.stop();
+            camera = null;
+        }
+        if (videoElement.srcObject) {
+            videoElement.srcObject.getTracks().forEach(track => track.stop());
+            videoElement.srcObject = null;
+        }
+        isCameraActive = false;
+        cameraStatusSpan.innerText = "Inactive";
+        handCountSpan.innerText = "0";
+        canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+        updateGestureUI(0, false, "Camera off");
+    }
+    
+    function captureFrame() {
+        if (!isCameraActive) {
+            alert("Start camera first");
+            return;
+        }
+        const captureCanvas = document.createElement('canvas');
+        captureCanvas.width = videoElement.videoWidth;
+        captureCanvas.height = videoElement.videoHeight;
+        const ctx = captureCanvas.getContext('2d');
+        ctx.drawImage(videoElement, 0, 0);
+        const link = document.createElement('a');
+        link.download = `gesture_${currentGesture}_${Math.round(currentDistance)}mm.png`;
+        link.href = captureCanvas.toDataURL();
+        link.click();
+    }
+    
+    function applySettings() {
+        detectionConf = parseFloat(document.getElementById('detectionConfidence').value);
+        trackingConf = parseFloat(document.getElementById('trackingConfidence').value);
+        document.getElementById('detConfVal').innerText = detectionConf.toFixed(2);
+        document.getElementById('trackConfVal').innerText = trackingConf.toFixed(2);
+        
+        if (hands) {
+            hands.setOptions({
+                minDetectionConfidence: detectionConf,
+                minTrackingConfidence: trackingConf
+            });
+        }
+    }
+    
+    // Event listeners
+    document.getElementById('startCamBtn').addEventListener('click', startCamera);
+    document.getElementById('stopCamBtn').addEventListener('click', stopCamera);
+    document.getElementById('captureBtn').addEventListener('click', captureFrame);
+    document.getElementById('applySettingsBtn').addEventListener('click', applySettings);
+    
+    document.getElementById('detectionConfidence').addEventListener('input', (e) => {
+        document.getElementById('detConfVal').innerText = parseFloat(e.target.value).toFixed(2);
+    });
+    document.getElementById('trackingConfidence').addEventListener('input', (e) => {
+        document.getElementById('trackConfVal').innerText = parseFloat(e.target.value).toFixed(2);
+    });
+    
+    // Initialize
+    initMediaPipe();
+</script>
+</body>
+</html>

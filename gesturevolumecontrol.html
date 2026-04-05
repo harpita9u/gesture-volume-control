@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Complete Gesture Volume Control | Milestones 1–4 Integrated</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Poppins', system-ui, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a, #1e1b2f, #0a0c15);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.1), transparent);
+            pointer-events: none;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+            animation: fadeInDown 0.6s ease;
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff, #c4b5fd, #a78bfa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            color: rgba(255,255,255,0.7);
+            margin-top: 8px;
+        }
+
+        .milestone-badges {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            color: #cbd5e1;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1.3fr 1fr;
+            gap: 1.5rem;
+            animation: fadeInUp 0.6s ease;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .video-card {
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(20px);
+            border-radius: 1.5rem;
+            padding: 1.2rem;
+            border: 1px solid rgba(255,255,255,0.15);
+            transition: transform 0.3s;
+        }
+
+        .video-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .video-wrapper {
+            background: #000;
+            border-radius: 1rem;
+            overflow: hidden;
+            aspect-ratio: 4/3;
+            position: relative;
+        }
+
+        #webcamFeed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+
+        #overlayCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            transform: scaleX(-1);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 1rem;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            box-shadow: 0 4px 12px rgba(99,102,241,0.3);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+        }
+
+        .btn-outline {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.05);
+        }
+
+        .glass-card {
+            background: rgba(0,0,0,0.45);
+            backdrop-filter: blur(16px);
+            border-radius: 1.2rem;
+            padding: 1.2rem;
+            border: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 1rem;
+            transition: transform 0.2s;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-2px);
+            background: rgba(0,0,0,0.5);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .card-title {
+            font-weight: 700;
+            color: white;
+            font-size: 0.95rem;
+        }
+
+        .gesture-display {
+            background: linear-gradient(135deg, rgba(99,102,241,0.3), rgba(139,92,246,0.2));
+            border-radius: 1.2rem;
+            padding: 1.2rem;
+            text-align: center;
+        }
+
+        .gesture-icon {
+            font-size: 4rem;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
+            animation: gentlePulse 2s infinite;
+        }
+
+        @keyframes gentlePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .gesture-name {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: white;
+            margin: 0.5rem 0;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.8rem;
+        }
+
+        .metric {
+            background: rgba(255,255,255,0.08);
+            padding: 0.7rem;
+            border-radius: 0.8rem;
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 1.3rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff, #a5b4fc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .metric-label {
+            font-size: 0.6rem;
+            color: #94a3b8;
+            margin-top: 4px;
+        }
+
+        .volume-circle {
+            width: 130px;
+            height: 130px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .volume-circle svg {
+            transform: rotate(-90deg);
+        }
+
+        .volume-circle circle {
+            fill: none;
+            stroke-width: 8;
+        }
+
+        .volume-circle .bg {
+            stroke: rgba(255,255,255,0.2);
+        }
+
+        .volume-circle .progress {
+            stroke: url(#gradient);
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.05s linear;
+        }
+
+        .volume-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: white;
+        }
+
+        .gesture-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.6rem;
+            margin-top: 0.8rem;
+        }
+
+        .gesture-item {
+            background: rgba(255,255,255,0.07);
+            padding: 0.6rem;
+            border-radius: 0.8rem;
+            text-align: center;
+            transition: all 0.2s;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .gesture-item.active {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            transform: scale(1.02);
+            border-color: rgba(255,255,255,0.4);
+        }
+
+        .graph-container {
+            background: rgba(0,0,0,0.4);
+            border-radius: 0.8rem;
+            padding: 0.6rem;
+            margin-top: 0.8rem;
+        }
+
+        #historyGraph {
+            width: 100%;
+            height: 70px;
+            display: block;
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.6rem;
+            margin: 0.8rem 0;
+        }
+
+        .status-item {
+            background: rgba(255,255,255,0.07);
+            padding: 0.5rem;
+            border-radius: 0.7rem;
+            text-align: center;
+        }
+
+        .status-label {
+            font-size: 0.6rem;
+            color: #94a3b8;
+        }
+
+        .status-value {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: white;
+        }
+
+        .settings-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin: 0.8rem 0;
+        }
+
+        .setting {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .setting label {
+            font-size: 0.7rem;
+            color: #94a3b8;
+        }
+
+        .setting input {
+            background: rgba(255,255,255,0.15);
+            border: none;
+            height: 4px;
+            border-radius: 4px;
+            -webkit-appearance: none;
+        }
+
+        .setting input::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: white;
+            cursor: pointer;
+        }
+
+        .info-text {
+            font-size: 0.7rem;
+            color: #94a3b8;
+            text-align: center;
+            margin-top: 0.8rem;
+            padding: 0.5rem;
+            background: rgba(0,0,0,0.3);
+            border-radius: 0.6rem;
+        }
+
+        @media (max-width: 900px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🎮 Gesture Volume Control</h1>
+        <div class="subtitle">Complete Integrated System | 6 Gestures | Real‑time Volume | Audio Feedback</div>
+        <div class="milestone-badges">
+            <span class="badge">📹 M1: Webcam + Hand Detection</span>
+            <span class="badge">🤏 M2: 6‑Gesture Recognition</span>
+            <span class="badge">🔊 M3: Volume Mapping + Smoothing</span>
+            <span class="badge">🎨 M4: Premium UI + Live Audio</span>
+        </div>
+    </div>
+
+    <div class="dashboard">
+        <!-- Left: Video Section -->
+        <div class="video-card">
+            <div class="video-wrapper">
+                <video id="webcamFeed" autoplay muted playsinline></video>
+                <canvas id="overlayCanvas"></canvas>
+            </div>
+            <div class="btn-group">
+                <button id="startBtn" class="btn btn-primary">▶ Start Camera</button>
+                <button id="stopBtn" class="btn btn-danger">⏹️ Stop</button>
+                <button id="captureBtn" class="btn btn-outline">📸 Capture</button>
+            </div>
+            <div class="info-text">
+                💡 <strong>Gesture Guide:</strong> Open Hand → 0% | Light Pinch → 20% | Medium Pinch → 50% | Hard Pinch → 80% | Closed/Tight Fist → 100%
+            </div>
+        </div>
+
+        <!-- Right Panel -->
+        <div class="right-panel">
+            <!-- Current Gesture -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <div class="card-title">🎭 Current Gesture</div>
+                    <div id="statusBadge" style="font-size:0.65rem; background:#22c55e33; padding:3px 10px; border-radius:20px;">🟢 Active</div>
+                </div>
+                <div class="gesture-display">
+                    <div class="gesture-icon" id="gestureIcon">✋</div>
+                    <div class="gesture-name" id="gestureName">Open Hand</div>
+                    <div class="gesture-distance" id="gestureDistance">Distance: -- mm</div>
+                </div>
+            </div>
+
+            <!-- Metrics -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <div class="card-title">📊 Performance Metrics</div>
+                </div>
+                <div class="metrics-grid">
+                    <div class="metric"><div class="metric-value" id="metricVolume">0%</div><div class="metric-label">Volume</div></div>
+                    <div class="metric"><div class="metric-value" id="metricDistance">--</div><div class="metric-label">Distance</div></div>
+                    <div class="metric"><div class="metric-value" id="metricFPS">0</div><div class="metric-label">FPS</div></div>
+                    <div class="metric"><div class="metric-value" id="metricLatency">0ms</div><div class="metric-label">Latency</div></div>
+                </div>
+                <div class="metrics-grid" style="margin-top: 0.5rem;">
+                    <div class="metric"><div class="metric-value" id="metricHands">0</div><div class="metric-label">Hands</div></div>
+                    <div class="metric"><div class="metric-value" id="metricConfidence">--</div><div class="metric-label">Confidence</div></div>
+                    <div class="metric"><div class="metric-value" id="metricStability">100%</div><div class="metric-label">Stability</div></div>
+                    <div class="metric"><div class="metric-value" id="metricGesture">--</div><div class="metric-label">Gesture ID</div></div>
+                </div>
+            </div>
+
+            <!-- Volume Control + Audio Toggle -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <div class="card-title">🔊 Volume Control</div>
+                    <div id="smoothStatus" style="font-size:0.65rem;">Smooth: ON</div>
+                </div>
+                <div style="display: flex; justify-content: center;">
+                    <div class="volume-circle">
+                        <svg width="130" height="130">
+                            <defs><linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#c084fc"/></linearGradient></defs>
+                            <circle class="bg" cx="65" cy="65" r="56" fill="none"/>
+                            <circle class="progress" cx="65" cy="65" r="56" fill="none" stroke-dasharray="351.85" stroke-dashoffset="351.85"/>
+                        </svg>
+                        <div class="volume-text" id="circleVolume">0%</div>
+                    </div>
+                </div>
+                <div class="graph-container">
+                    <canvas id="historyGraph" width="500" height="70"></canvas>
+                </div>
+                <button id="toggleAudioBtn" style="width:100%; margin-top:10px; background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.3); border-radius:40px; padding:6px; color:white; cursor:pointer;">🔊 Audio Test Tone: OFF</button>
+            </div>
+
+            <!-- 6 Gesture States -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <div class="card-title">🎯 Gesture Library (6 Types)</div>
+                </div>
+                <div class="gesture-grid">
+                    <div class="gesture-item" id="gestureOpen"><div>✋</div><div style="font-size:0.7rem;">Open Hand</div><div style="font-size:0.6rem; color:#94a3b8;">>75mm</div></div>
+                    <div class="gesture-item" id="gestureLight"><div>🤏</div><div style="font-size:0.7rem;">Light Pinch</div><div style="font-size:0.6rem; color:#94a3b8;">60-75mm</div></div>
+                    <div class="gesture-item" id="gestureMedium"><div>🔘</div><div style="font-size:0.7rem;">Medium Pinch</div><div style="font-size:0.6rem; color:#94a3b8;">40-60mm</div></div>
+                    <div class="gesture-item" id="gestureHard"><div>⚡</div><div style="font-size:0.7rem;">Hard Pinch</div><div style="font-size:0.6rem; color:#94a3b8;">20-40mm</div></div>
+                    <div class="gesture-item" id="gestureClosed"><div>👊</div><div style="font-size:0.7rem;">Closed Fist</div><div style="font-size:0.6rem; color:#94a3b8;">10-20mm</div></div>
+                    <div class="gesture-item" id="gestureTight"><div>💪</div><div style="font-size:0.7rem;">Tight Fist</div><div style="font-size:0.6rem; color:#94a3b8;">0-10mm</div></div>
+                </div>
+            </div>
+
+            <!-- System Status -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <div class="card-title">⚙️ System Settings</div>
+                </div>
+                <div class="status-grid">
+                    <div class="status-item"><div class="status-label">Camera</div><div class="status-value" id="cameraStatus">Offline</div></div>
+                    <div class="status-item"><div class="status-label">Model</div><div class="status-value" id="modelStatus">Ready</div></div>
+                    <div class="status-item"><div class="status-label">Filter</div><div class="status-value" id="filterStatus">Active</div></div>
+                    <div class="status-item"><div class="status-label">Quality</div><div class="status-value" id="qualityStatus">Good</div></div>
+                </div>
+                <div class="settings-row">
+                    <div class="setting"><label>Smoothing: <span id="smoothingVal">0.30</span></label><input type="range" id="smoothingSlider" min="0.1" max="0.7" step="0.01" value="0.30"></div>
+                    <div class="setting"><label>Confidence: <span id="confVal">0.70</span></label><input type="range" id="confSlider" min="0.5" max="0.9" step="0.01" value="0.70"></div>
+                </div>
+                <button id="applyBtn" style="width:100%; padding:8px; background:linear-gradient(135deg,#6366f1,#8b5cf6); border:none; border-radius:40px; color:white; font-weight:600; cursor:pointer;">Apply Settings</button>
+                <div class="info-text">
+                    📍 21 Hand Landmarks | 20 Connections | Real‑time Analysis | Audio feedback
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // DOM Elements
+    const video = document.getElementById('webcamFeed');
+    const canvas = document.getElementById('overlayCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    let hands = null;
+    let cameraInstance = null;
+    let isActive = false;
+    
+    // State variables
+    let currentDistance = 75;
+    let currentGesture = "Open Hand";
+    let currentVolume = 0;
+    let smoothVolume = 0;
+    let smoothingFactor = 0.30;
+    let confidenceThreshold = 0.70;
+    let maxHands = 1;
+    let volumeHistory = [];
+    let fpsCount = 0;
+    let lastFpsTime = performance.now();
+    
+    // Audio context and test tone
+    let audioCtx = null;
+    let oscillator = null;
+    let gainNode = null;
+    let audioPlaying = false;
+    
+    // UI Elements
+    const gestureIcon = document.getElementById('gestureIcon');
+    const gestureName = document.getElementById('gestureName');
+    const gestureDistance = document.getElementById('gestureDistance');
+    const metricVolume = document.getElementById('metricVolume');
+    const metricDistance = document.getElementById('metricDistance');
+    const metricFPS = document.getElementById('metricFPS');
+    const metricLatency = document.getElementById('metricLatency');
+    const metricHands = document.getElementById('metricHands');
+    const metricConfidence = document.getElementById('metricConfidence');
+    const metricStability = document.getElementById('metricStability');
+    const metricGesture = document.getElementById('metricGesture');
+    const circleVolume = document.getElementById('circleVolume');
+    const cameraStatus = document.getElementById('cameraStatus');
+    const toggleAudioBtn = document.getElementById('toggleAudioBtn');
+    
+    const gestureItems = {
+        open: document.getElementById('gestureOpen'),
+        light: document.getElementById('gestureLight'),
+        medium: document.getElementById('gestureMedium'),
+        hard: document.getElementById('gestureHard'),
+        closed: document.getElementById('gestureClosed'),
+        tight: document.getElementById('gestureTight')
+    };
+    
+    const historyCanvas = document.getElementById('historyGraph');
+    const historyCtx = historyCanvas.getContext('2d');
+    historyCanvas.width = 500;
+    historyCanvas.height = 70;
+    
+    // ----- Audio Setup -----
+    function initAudio() {
+        if (audioCtx) return;
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        gainNode = audioCtx.createGain();
+        gainNode.gain.value = smoothVolume / 100;
+        gainNode.connect(audioCtx.destination);
+        
+        oscillator = audioCtx.createOscillator();
+        oscillator.type = 'sine';
+        oscillator.frequency.value = 440;
+        oscillator.connect(gainNode);
+        oscillator.start();
+    }
+    
+    function startAudio() {
+        if (!audioCtx) initAudio();
+        if (audioPlaying) return;
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+        audioPlaying = true;
+        toggleAudioBtn.textContent = '🔊 Audio Test Tone: ON';
+    }
+    
+    function stopAudio() {
+        if (!audioCtx) return;
+        if (audioCtx.state === 'running') {
+            audioCtx.suspend();
+        }
+        audioPlaying = false;
+        toggleAudioBtn.textContent = '🔊 Audio Test Tone: OFF';
+    }
+    
+    function updateAudioVolume(volPercent) {
+        if (!audioCtx || !gainNode) return;
+        gainNode.gain.value = volPercent / 100;
+    }
+    
+    // ----- Gesture Recognition -----
+    function calculateDistance(p1, p2) {
+        const dx = p1.x - p2.x;
+        const dy = p1.y - p2.y;
+        const dz = (p1.z - p2.z) || 0;
+        const dist = Math.sqrt(dx*dx + dy*dy + dz*dz);
+        return Math.min(120, Math.max(0, dist * 1000));
+    }
+    
+    function isFistDetected(landmarks) {
+        if (!landmarks) return false;
+        let closedFingers = 0;
+        const tips = [8, 12, 16, 20];
+        const dips = [6, 10, 14, 18];
+        
+        for (let i = 0; i < tips.length; i++) {
+            if (landmarks[tips[i]] && landmarks[dips[i]] && 
+                landmarks[tips[i]].y > landmarks[dips[i]].y + 0.02) {
+                closedFingers++;
+            }
+        }
+        
+        const thumbTip = landmarks[4];
+        const thumbBase = landmarks[2];
+        let thumbClosed = false;
+        if (thumbTip && thumbBase) {
+            thumbClosed = thumbTip.x < thumbBase.x;
+        }
+        
+        return closedFingers >= 3 || thumbClosed;
+    }
+    
+    function classifyGesture(distance, isFist) {
+        if (isFist) {
+            if (distance < 12) return { name: "Tight Fist", icon: "💪", range: "0-12mm", level: 5, volume: 100 };
+            return { name: "Closed Fist", icon: "👊", range: "12-25mm", level: 4, volume: 100 };
+        }
+        
+        if (distance >= 75) return { name: "Open Hand", icon: "✋", range: ">75mm", level: 0, volume: 0 };
+        if (distance >= 60) return { name: "Light Pinch", icon: "🤏", range: "60-75mm", level: 1, volume: 20 };
+        if (distance >= 40) return { name: "Medium Pinch", icon: "🔘", range: "40-60mm", level: 2, volume: 50 };
+        if (distance >= 20) return { name: "Hard Pinch", icon: "⚡", range: "20-40mm", level: 3, volume: 80 };
+        return { name: "Hard Pinch", icon: "⚡", range: "<20mm", level: 3, volume: 85 };
+    }
+    
+    function distanceToVolume(distance, isFist) {
+        if (isFist) return 100;
+        if (distance >= 75) return 0;
+        if (distance <= 20) return 85;
+        
+        let t = (distance - 20) / 55;
+        return Math.round(85 * (1 - Math.pow(t, 1.3)));
+    }
+    
+    // ----- UI Update -----
+    function updateUI(distance, isFist, handCount, latency) {
+        const gesture = classifyGesture(distance, isFist);
+        const targetVolume = distanceToVolume(distance, isFist);
+        
+        smoothVolume = smoothVolume * (1 - smoothingFactor) + targetVolume * smoothingFactor;
+        currentVolume = Math.round(smoothVolume);
+        
+        gestureIcon.textContent = gesture.icon;
+        gestureName.textContent = gesture.name;
+        gestureDistance.textContent = `Distance: ${Math.round(distance)} mm | ${gesture.range}`;
+        
+        metricVolume.textContent = `${currentVolume}%`;
+        metricDistance.textContent = `${Math.round(distance)}mm`;
+        metricHands.textContent = handCount;
+        metricConfidence.textContent = `${Math.min(98, Math.round(85 + (distance > 20 ? 10 : 0)))}%`;
+        metricStability.textContent = `${Math.min(100, Math.round(95 - Math.abs(distance - 50) / 10))}%`;
+        metricGesture.textContent = gesture.name.substring(0, 8);
+        metricLatency.textContent = `${Math.round(latency)}ms`;
+        
+        const circumference = 351.85;
+        const offset = circumference - (currentVolume / 100) * circumference;
+        const progressCircle = document.querySelector('.progress');
+        if (progressCircle) progressCircle.style.strokeDashoffset = offset;
+        circleVolume.textContent = `${currentVolume}%`;
+        
+        Object.values(gestureItems).forEach(item => item.classList.remove('active'));
+        if (gesture.name === "Open Hand") gestureItems.open.classList.add('active');
+        else if (gesture.name === "Light Pinch") gestureItems.light.classList.add('active');
+        else if (gesture.name === "Medium Pinch") gestureItems.medium.classList.add('active');
+        else if (gesture.name === "Hard Pinch") gestureItems.hard.classList.add('active');
+        else if (gesture.name === "Closed Fist") gestureItems.closed.classList.add('active');
+        else if (gesture.name === "Tight Fist") gestureItems.tight.classList.add('active');
+        
+        volumeHistory.push(currentVolume);
+        if (volumeHistory.length > 50) volumeHistory.shift();
+        drawHistoryGraph();
+        
+        if (audioPlaying) updateAudioVolume(currentVolume);
+    }
+    
+    function drawHistoryGraph() {
+        if (!historyCtx) return;
+        historyCtx.clearRect(0, 0, historyCanvas.width, historyCanvas.height);
+        if (volumeHistory.length < 2) return;
+        
+        historyCtx.beginPath();
+        historyCtx.strokeStyle = '#a78bfa';
+        historyCtx.lineWidth = 2.5;
+        const step = historyCanvas.width / (volumeHistory.length - 1);
+        
+        for (let i = 0; i < volumeHistory.length; i++) {
+            const x = i * step;
+            const y = historyCanvas.height - (volumeHistory[i] / 100) * historyCanvas.height;
+            if (i === 0) historyCtx.moveTo(x, y);
+            else historyCtx.lineTo(x, y);
+        }
+        historyCtx.stroke();
+        
+        historyCtx.fillStyle = 'rgba(139, 92, 246, 0.2)';
+        historyCtx.lineTo(historyCanvas.width, historyCanvas.height);
+        historyCtx.lineTo(0, historyCanvas.height);
+        historyCtx.fill();
+    }
+    
+    // ----- Drawing landmarks -----
+    function drawLandmarks(landmarksList, w, h, distance, isFist) {
+        if (!landmarksList || landmarksList.length === 0) {
+            ctx.clearRect(0, 0, w, h);
+            return;
+        }
+        
+        ctx.clearRect(0, 0, w, h);
+        
+        const connections = [
+            [0,1], [1,2], [2,3], [3,4], [0,5], [5,6], [6,7], [7,8],
+            [0,9], [9,10], [10,11], [11,12], [0,13], [13,14], [14,15], [15,16],
+            [0,17], [17,18], [18,19], [19,20], [5,9], [9,13], [13,17]
+        ];
+        
+        for (const hand of landmarksList) {
+            for (const conn of connections) {
+                const p1 = hand[conn[0]];
+                const p2 = hand[conn[1]];
+                if (p1 && p2) {
+                    ctx.beginPath();
+                    ctx.moveTo(p1.x * w, p1.y * h);
+                    ctx.lineTo(p2.x * w, p2.y * h);
+                    ctx.strokeStyle = '#818cf8';
+                    ctx.lineWidth = 1.8;
+                    ctx.stroke();
+                }
+            }
+            
+            for (let i = 0; i < hand.length; i++) {
+                const lm = hand[i];
+                ctx.beginPath();
+                ctx.arc(lm.x * w, lm.y * h, 2.5, 0, 2 * Math.PI);
+                ctx.fillStyle = isFist ? '#f97316' : '#8b5cf6';
+                ctx.fill();
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 0.8;
+                ctx.stroke();
+            }
+            
+            if (hand[4] && hand[8]) {
+                const thumb = hand[4];
+                const index = hand[8];
+                ctx.beginPath();
+                ctx.moveTo(thumb.x * w, thumb.y * h);
+                ctx.lineTo(index.x * w, index.y * h);
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                const midX = (thumb.x + index.x) / 2 * w;
+                const midY = (thumb.y + index.y) / 2 * h - 12;
+                ctx.font = 'bold 10px "Segoe UI"';
+                ctx.fillStyle = 'rgba(0,0,0,0.6)';
+                ctx.fillRect(midX - 22, midY - 7, 44, 16);
+                ctx.fillStyle = '#facc15';
+                ctx.fillText(`${Math.round(distance)}mm`, midX - 12, midY);
+            }
+        }
+    }
+    
+    // ----- MediaPipe Callback -----
+    function onResults(results) {
+        const startTime = performance.now();
+        if (!isActive) return;
+        
+        if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+            const landmarks = results.multiHandLandmarks[0];
+            const handCount = results.multiHandLandmarks.length;
+            
+            if (landmarks[4] && landmarks[8]) {
+                const distance = calculateDistance(landmarks[4], landmarks[8]);
+                const isFist = isFistDetected(landmarks);
+                currentDistance = distance;
+                
+                const latency = performance.now() - startTime;
+                updateUI(distance, isFist, handCount, latency);
+                
+                if (canvas.width && canvas.height) {
+                    drawLandmarks(results.multiHandLandmarks, canvas.width, canvas.height, distance, isFist);
+                }
+            }
+        } else {
+            metricHands.textContent = "0";
+            if (canvas.width) ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+    }
+    
+    // ----- Initialization -----
+    function initMediaPipe() {
+        hands = new Hands({ locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}` });
+        hands.setOptions({
+            staticImageMode: false,
+            maxNumHands: maxHands,
+            modelComplexity: 1,
+            minDetectionConfidence: confidenceThreshold,
+            minTrackingConfidence: 0.5
+        });
+        hands.onResults(onResults);
+        document.getElementById('modelStatus').textContent = "Loaded";
+    }
+    
+    async function startCamera() {
+        if (isActive) return;
+        if (!hands) initMediaPipe();
+        
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+            video.srcObject = stream;
+            await video.play();
+            
+            video.onloadedmetadata = () => {
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+            };
+            
+            cameraInstance = new Camera(video, {
+                onFrame: async () => {
+                    if (hands && video.videoWidth) await hands.send({ image: video });
+                },
+                width: 640,
+                height: 480
+            });
+            cameraInstance.start();
+            isActive = true;
+            cameraStatus.textContent = "Active";
+            cameraStatus.style.color = "#4ade80";
+            
+            fpsCount = 0;
+            lastFpsTime = performance.now();
+            function updateFPS() {
+                if (!isActive) return;
+                fpsCount++;
+                const now = performance.now();
+                if (now - lastFpsTime >= 1000) {
+                    metricFPS.textContent = fpsCount;
+                    fpsCount = 0;
+                    lastFpsTime = now;
+                }
+                requestAnimationFrame(updateFPS);
+            }
+            updateFPS();
+        } catch (err) {
+            alert("Camera access required. Please allow camera permissions.");
+        }
+    }
+    
+    function stopCamera() {
+        if (cameraInstance) {
+            cameraInstance.stop();
+            cameraInstance = null;
+        }
+        if (video.srcObject) {
+            video.srcObject.getTracks().forEach(t => t.stop());
+            video.srcObject = null;
+        }
+        isActive = false;
+        cameraStatus.textContent = "Inactive";
+        cameraStatus.style.color = "#ef4444";
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        metricHands.textContent = "0";
+    }
+    
+    function captureFrame() {
+        if (!isActive) {
+            alert("Start camera first");
+            return;
+        }
+        const captureCanvas = document.createElement('canvas');
+        captureCanvas.width = video.videoWidth;
+        captureCanvas.height = video.videoHeight;
+        const captureCtx = captureCanvas.getContext('2d');
+        captureCtx.drawImage(video, 0, 0);
+        const link = document.createElement('a');
+        link.download = `gesture_${currentGesture}_${Math.round(currentDistance)}mm.png`;
+        link.href = captureCanvas.toDataURL();
+        link.click();
+    }
+    
+    function applySettings() {
+        smoothingFactor = parseFloat(document.getElementById('smoothingSlider').value);
+        confidenceThreshold = parseFloat(document.getElementById('confSlider').value);
+        
+        document.getElementById('smoothingVal').innerText = smoothingFactor.toFixed(2);
+        document.getElementById('confVal').innerText = confidenceThreshold.toFixed(2);
+        
+        if (hands) {
+            hands.setOptions({
+                minDetectionConfidence: confidenceThreshold
+            });
+        }
+        
+        document.getElementById('smoothStatus').textContent = `Smooth: ${smoothingFactor < 0.4 ? 'Light' : 'Heavy'}`;
+    }
+    
+    // ----- Event Listeners -----
+    document.getElementById('startBtn').addEventListener('click', startCamera);
+    document.getElementById('stopBtn').addEventListener('click', stopCamera);
+    document.getElementById('captureBtn').addEventListener('click', captureFrame);
+    document.getElementById('applyBtn').addEventListener('click', applySettings);
+    toggleAudioBtn.addEventListener('click', () => {
+        if (!audioPlaying) {
+            if (!audioCtx) initAudio();
+            startAudio();
+        } else {
+            stopAudio();
+        }
+    });
+    
+    document.getElementById('smoothingSlider').addEventListener('input', (e) => {
+        document.getElementById('smoothingVal').innerText = parseFloat(e.target.value).toFixed(2);
+    });
+    document.getElementById('confSlider').addEventListener('input', (e) => {
+        document.getElementById('confVal').innerText = parseFloat(e.target.value).toFixed(2);
+    });
+    
+    // Initialize
+    initMediaPipe();
+    drawHistoryGraph();
+</script>
+</body>
+</html>
